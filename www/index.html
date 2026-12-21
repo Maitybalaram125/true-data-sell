@@ -30,6 +30,19 @@ header{display:flex;align-items:center;justify-content:space-between;margin:8px 
 .balance-bottom{display:flex;justify-content:space-between;gap:10px}
 .balance-bottom span{font-size:12px;color:#c3d2b7}
 .balance-bottom strong{display:block;color:white;margin-top:5px;font-size:14px}
+
+/* ONLY: Total Data Selling text size increased */
+.balance-bottom div:first-child span{
+  font-size:17px;
+  font-weight:600;
+}
+
+.balance-bottom div:first-child strong{
+  font-size:23px;
+  font-weight:800;
+  color:#d6ff00;
+}
+
 .section-title{font-size:16px;font-weight:bold;margin:22px 0 12px}
 .chart-wrap{height:245px;position:relative;overflow:hidden;border-radius:15px;border:1px solid #263347;background:#080d16;margin-bottom:22px}
 #chart{width:100%;height:100%;display:block}
@@ -52,13 +65,7 @@ header{display:flex;align-items:center;justify-content:space-between;margin:8px 
 .buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:17px 0}
 button{border:0;border-radius:12px;padding:15px 10px;font-size:14px;font-weight:bold;cursor:pointer}
 #startBtn{background:#d6ff00;color:#173500}
-
-/* ONLY CHANGE: STOP SELL BUTTON RED */
-#startBtn.stop-state{
-  background:#e53935;
-  color:#fff;
-}
-
+#startBtn.stop-state{background:#e53935;color:#fff}
 #quickBtn{background:#28451a;color:white;border:1px solid #53762f}
 #withdrawBtn{width:100%;background:#63e9c1;color:#12352b;margin:2px 0 18px}
 .log-head{display:flex;justify-content:space-between;align-items:center}
@@ -70,7 +77,6 @@ button{border:0;border-radius:12px;padding:15px 10px;font-size:14px;font-weight:
 .log-row small{color:#91a187}
 .demo-note{color:#829078;font-size:10px;text-align:center;line-height:1.5;margin-top:20px}
 
-/* PROFILE EDIT */
 .profile-modal{display:none;position:fixed;inset:0;background:#000b;z-index:100;align-items:center;justify-content:center;padding:20px}
 .profile-modal.show{display:flex}
 .profile-box{width:100%;max-width:360px;background:#172411;border:1px solid #53762f;border-radius:20px;padding:22px}
@@ -84,7 +90,6 @@ button{border:0;border-radius:12px;padding:15px 10px;font-size:14px;font-weight:
 .save-profile{background:#d6ff00;color:#173500}
 .cancel-profile{background:#30432a;color:white}
 
-/* WITHDRAWAL PAGE */
 .withdraw-page{display:none;position:fixed;inset:0;z-index:50;overflow-y:auto;background:#101b0b;color:#fff;padding:20px 16px 40px}
 .withdraw-page.show{display:block}
 .withdraw-panel{max-width:480px;margin:auto}
@@ -119,7 +124,6 @@ button{border:0;border-radius:12px;padding:15px 10px;font-size:14px;font-weight:
 .history-amount{margin-top:10px;font-size:18px;font-weight:bold;color:#d6ff00}
 .withdraw-footer{text-align:center;font-size:10px;color:#829078;margin-top:22px;line-height:1.6}
 
-/* POPUPS */
 .loading-overlay,.success-overlay{display:none;position:fixed;inset:0;z-index:200;background:#000b;backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:20px}
 .loading-overlay.show,.success-overlay.show{display:flex}
 .loading-box{width:100%;max-width:300px;background:#172411;border:1px solid #53762f;border-radius:22px;padding:28px 20px;text-align:center;color:white;box-shadow:0 15px 45px #0008}
@@ -166,7 +170,7 @@ button{border:0;border-radius:12px;padding:15px 10px;font-size:14px;font-weight:
   <div class="small-title">TOTAL BALANCE</div>
   <div class="balance" id="balance">₹0.00</div>
   <div class="balance-bottom">
-    <div><span>Total Data</span><strong id="totalData">0 MB</strong></div>
+    <div><span>Total Data Selling</span><strong id="totalData">0 MB</strong></div>
     <div><span>Session Status</span><strong id="status">Offline</strong></div>
   </div>
 </section>
@@ -308,6 +312,7 @@ button{border:0;border-radius:12px;padding:15px 10px;font-size:14px;font-weight:
 <script>
 const MB_PER_SECOND=10;
 const RUPEES_PER_SECOND=5;
+const STORAGE_KEY="trueDataSell_savedData";
 const $=id=>document.getElementById(id);
 
 const canvas=$("chart");
@@ -324,6 +329,39 @@ let lastFrame=0;
 let pointTimer=0;
 let currentPrice=100;
 let profilePhoto="";
+
+/* PERSISTENT DATA */
+let withdrawalRecords=[];
+
+function saveAppData(){
+try{
+localStorage.setItem(STORAGE_KEY,JSON.stringify({
+balance:balance,
+totalMB:totalMB,
+withdrawalRecords:withdrawalRecords
+}));
+}catch(error){
+console.error("Unable to save app data:",error);
+}
+}
+
+function loadAppData(){
+try{
+const saved=localStorage.getItem(STORAGE_KEY);
+if(!saved)return;
+
+const data=JSON.parse(saved);
+
+if(data&&typeof data==="object"){
+balance=Number(data.balance)||0;
+displayedBalance=balance;
+totalMB=Number(data.totalMB)||0;
+withdrawalRecords=Array.isArray(data.withdrawalRecords)?data.withdrawalRecords:[];
+}
+}catch(error){
+console.error("Unable to load app data:",error);
+}
+}
 
 function money(n){return "₹"+n.toFixed(2)}
 function stamp(){
@@ -496,6 +534,7 @@ $("totalData").textContent=totalMB+" MB";
 $("chartBalance").textContent=money(displayedBalance);
 $("availableBalance").textContent=money(balance);
 drawChart();
+saveAppData();
 }
 function animateBalance(){
 const start=displayedBalance,target=balance;
@@ -514,6 +553,7 @@ balance+=RUPEES_PER_SECOND;
 animateBalance();
 addLog();
 floatReward();
+saveAppData();
 }
 
 /* START AND STOP */
@@ -522,10 +562,7 @@ if(running)return;
 running=true;
 $("status").textContent="Active";
 $("startBtn").textContent="■ STOP SELL";
-
-/* STOP button becomes red */
 $("startBtn").classList.add("stop-state");
-
 $("chartLiveText").textContent="LIVE CHART · ACTIVE";
 $("liveDot").classList.add("active");
 $("chartEmpty").style.display="none";
@@ -541,10 +578,7 @@ clearInterval(timer);
 stopGraph();
 $("status").textContent="Paused";
 $("startBtn").textContent="▶ RESUME SELL";
-
-/* RESUME button returns to lemon green */
 $("startBtn").classList.remove("stop-state");
-
 $("chartLiveText").textContent="LIVE CHART · PAUSED";
 $("liveDot").classList.remove("active");
 $("wifiIcon").classList.add("off");
@@ -558,10 +592,22 @@ $("withdrawBtn").addEventListener("click",()=>{
 $("homePage").style.display="none";
 $("withdrawPage").classList.add("show");
 $("availableBalance").textContent=money(balance);
+renderWithdrawalHistory();
 });
+
+/* FIXED: RETURN FROM WITHDRAWAL AND RESTORE CHART */
 $("closeWithdraw").addEventListener("click",()=>{
 $("withdrawPage").classList.remove("show");
 $("homePage").style.display="block";
+
+requestAnimationFrame(()=>{
+resizeCanvas();
+drawChart();
+
+if(running && !graphFrame){
+startGraph();
+}
+});
 });
 
 /* PROFILE EDIT */
@@ -628,34 +674,78 @@ const random=Math.floor(100000+Math.random()*900000);
 return "TDS-"+Date.now().toString().slice(-6)+"-"+random;
 }
 
-/* HISTORY */
+/* HISTORY - SAVE AND RESTORE */
 function addWithdrawalHistory(id,amount,upi,date,time){
-$("emptyHistory")?.remove();
+
+const record={
+id:id,
+amount:amount,
+upi:upi,
+date:date,
+time:time,
+status:"Successful Submitted"
+};
+
+withdrawalRecords.push(record);
+saveAppData();
+renderWithdrawalHistory();
+}
+
+function renderWithdrawalHistory(){
+
+const history=$("withdrawHistory");
+history.innerHTML="";
+
+if(!withdrawalRecords.length){
+const empty=document.createElement("div");
+empty.className="history-item";
+empty.id="emptyHistory";
+
+const title=document.createElement("strong");
+title.textContent="No withdrawal requests yet";
+
+const message=document.createElement("small");
+message.textContent="Your request history will appear here.";
+
+empty.append(title,message);
+history.appendChild(empty);
+return;
+}
+
+[...withdrawalRecords].reverse().forEach(record=>{
+
 const item=document.createElement("div");
 item.className="history-item";
 
 const top=document.createElement("div");
 top.className="history-item-top";
+
 const title=document.createElement("strong");
 title.textContent="Withdrawal Request";
+
 const status=document.createElement("span");
 status.className="history-status";
-status.textContent="Successful Submitted";
+status.textContent=record.status||"Successful Submitted";
+
 top.append(title,status);
 
 const amountText=document.createElement("div");
 amountText.className="history-amount";
-amountText.textContent=money(amount);
+amountText.textContent=money(Number(record.amount)||0);
 
 const idLine=document.createElement("small");
-idLine.textContent="Request ID: "+id;
+idLine.textContent="Request ID: "+record.id;
+
 const upiLine=document.createElement("small");
-upiLine.textContent="UPI ID: "+upi;
+upiLine.textContent="UPI ID: "+record.upi;
+
 const dateLine=document.createElement("small");
-dateLine.textContent=date+" · "+time;
+dateLine.textContent=record.date+" · "+record.time;
 
 item.append(top,amountText,idLine,upiLine,dateLine);
-$("withdrawHistory").prepend(item);
+history.appendChild(item);
+
+});
 }
 
 /* SUBMIT WITHDRAWAL */
@@ -718,9 +808,15 @@ $("successPopup").classList.remove("show");
 
 /* RESIZE AND INITIALIZE */
 window.addEventListener("resize",resizeCanvas);
+
+/* LOAD SAVED DATA BEFORE UPDATING UI */
+loadAppData();
+
 seedGraph();
 resizeCanvas();
 updateUI();
+renderWithdrawalHistory();
+
 </script>
 </body>
 </html>
